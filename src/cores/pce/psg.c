@@ -123,9 +123,15 @@ static void psg_get_sample(void* ctx, void* data){
         if(right_idx > 0xF) right_idx = 0xF;
         left_idx = (left_idx << 1) | extra_attenuation;
         right_idx = (right_idx << 1) | extra_attenuation;
-        bool enabled = sound_set_channel_sample(ch->dac, i);
-        sample.left += enabled ? ch->dac * volume_lut[left_idx] : 0;
-        sample.right += enabled ? ch->dac * volume_lut[right_idx] : 0;
+        float left = ch->dac * volume_lut[left_idx];
+        float right = ch->dac * volume_lut[right_idx];
+        // wave viewer: average of the two sides, back on the 0-31 scale
+        int visual = (int)((left + right) * 0.5f / volume_lut[0] + 0.5f);
+        sound_set_channel_sample(visual, i);
+        if(!sound_channel_muted[i]){
+            sample.left += left;
+            sample.right += right;
+        }
     }
     
     memcpy(data, &sample, sizeof(sample_t));
