@@ -86,7 +86,7 @@ if(apu->ch ## n ## _on){ \
         else \
             sample >>= 4; \
         apu->ch ## n ## _wave_idx = (apu->ch ## n ## _wave_idx + 1) % 32; \
-        u8 volume = (apu->NR ## n ## 2_REG >> 4) & 0b11; \
+        u8 volume = (apu->NR ## n ## 2_REG >> 5) & 0b11; \
         if(!volume) \
             apu->ch ## n ## _sample = 0; \
         else \
