@@ -81,6 +81,8 @@ void core_ctx_set_speed(ctx_args_t* ctx);
 void core_ctx_close(core_ctx_t* ctx);
 void core_save_emu(core_ctx_t* ctx);
 void core_ctx_init(core_ctx_t* ctx, const char* rom_path, const char* bios_path, const char* force_core);
+/* builds a rom playing midi_path with the sound chip of force_core (see midi/midi.h) */
+void core_ctx_init_midi(core_ctx_t* ctx, const char* midi_path, const char* bios_path, const char* force_core, const char* midi_out);
 void core_ctx_run_frame(core_ctx_t* ctx);
 const char* core_get_base_path(core_ctx_t* ctx);
 void* core_get_emu_ptr();

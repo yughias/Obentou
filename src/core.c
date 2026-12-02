@@ -7,6 +7,7 @@
 #include "utils/state.h"
 #include "utils/rewind.h"
 #include "utils/overlay.h"
+#include "midi/midi.h"
 
 #include "SDL_MAINLOOP.h"
 
@@ -174,6 +175,42 @@ void core_ctx_init(core_ctx_t* ctx, const char* rom_path, const char* bios_path,
     }
 }
 
+void core_ctx_init_midi(core_ctx_t* ctx, const char* midi_path, const char* bios_path, const char* force_core, const char* midi_out){
+    ctx->emu = NULL;
+    ctx->core = NULL;
+    ctx->bios = NULL;
+
+    // accept the core name in any case
+    for(size_t i = 0; force_core && i < n_cores; i++)
+        if(!SDL_strcasecmp(cores[i].name, force_core))
+            force_core = cores[i].name;
+
+    ctx->rom = midi_build_archive(midi_path, force_core);
+
+    if(!ctx->rom){
+        ctx->rom = archive_load(NULL);
+        return;
+    }
+
+    if(midi_out && midi_out[0])
+        midi_dump_archive(ctx->rom, midi_out);
+
+    if(bios_path && bios_path[0]){
+        ctx->bios = archive_load(bios_path);
+    } else if(midi_core_needs_bios(force_core)){
+        char default_bios_path[FILENAME_MAX] = {0};
+        argument_get_default_bios(default_bios_path, force_core);
+        if(default_bios_path[0])
+            ctx->bios = archive_load(default_bios_path);
+        else
+            printf("MIDI: core %s requires a bios, use --bios\n", force_core);
+    }
+
+    ctx->core = core_detect(ctx->rom, ctx->bios, force_core);
+    if(ctx->core && !ctx->core->detect(ctx->rom, ctx->bios))
+        printf("MIDI: warning, the generated rom is not detected by %s\n", ctx->core->name);
+}
+
 void core_ctx_set_speed(ctx_args_t* args){
     args->ctx->speed_level = args->value;
     menu_speed_check(args->value);
@@ -271,4 +308,4 @@ void core_restart(core_ctx_t* ctx){
 
 void* core_get_emu_ptr() {
     return emu_ctx.emu;
-}
+}

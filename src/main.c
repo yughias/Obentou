@@ -35,10 +35,15 @@ void setup(){
     const char* rom_path;
     const char* bios_path;
     const char* force_core;
+    const char* midi_path;
+    const char* midi_out;
     int autorun = false;
-    argument_get(&rom_path, &bios_path, &force_core, &autorun);
+    argument_get(&rom_path, &bios_path, &force_core, &autorun, &midi_path, &midi_out);
 
-    core_ctx_init(&emu_ctx, rom_path, bios_path, force_core);
+    if(midi_path)
+        core_ctx_init_midi(&emu_ctx, midi_path, bios_path, force_core, midi_out);
+    else
+        core_ctx_init(&emu_ctx, rom_path, bios_path, force_core);
 
     core_restart(&emu_ctx);
 
@@ -119,4 +124,4 @@ void loop(){
         }
         core_ctx_run_frame(&emu_ctx);
     }
-}
+}

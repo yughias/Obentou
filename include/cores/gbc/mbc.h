@@ -36,6 +36,7 @@ void gb_detectConsoleAndMbc(gb_t*);
 bool gb_detectM161(const u8*);
 bool gb_detectMMM01(const u8*, size_t);
 bool gb_detectMBC1M(const u8*, size_t);
+extern const u8 gb_nintendo_logo[48];
 bool gb_containNintendoLogo(const u8*);
 
 #endif

@@ -82,6 +82,9 @@ converted_assets/%.h: assets/%
 	@mkdir -p $(dir $@)
 	xxd -i $< > $@
     
+midi-players:
+	$(MAKE) -C codegen/midi
+
 nes-mappers:
 	gcc codegen/nes/mappers.c -o nes-mappers.exe
 	./nes-mappers.exe
@@ -107,7 +110,7 @@ clean:
 loc:
 	find src -name \*.c | xargs wc -l
 
-.PHONY: all clean loc emcc test
+.PHONY: all clean loc emcc test midi-players
 .PRECIOUS: obj/test/%.o
 
 -include $(DEP)

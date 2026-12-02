@@ -103,3 +103,28 @@ file_t* archive_get_file_by_name(const archive_t* archive, const char* name) {
 bool archive_is_empty(const archive_t* archive) {
     return !archive || !archive->path[0];
 }
+archive_t* archive_create(const char* virtual_path) {
+    archive_t* archive = malloc(sizeof(archive_t));
+    files_init(&archive->files);
+    snprintf(archive->path, sizeof(archive->path), "%s", virtual_path ? virtual_path : "");
+    return archive;
+}
+
+void archive_add_file(archive_t* archive, const char* name, const u8* data, size_t size) {
+    files_push_empty(&archive->files);
+    file_t* file = &archive->files.data[archive->files.size - 1];
+    snprintf(file->path, sizeof(file->path), "%s", name);
+    file->data = malloc(size ? size : 1);
+    memcpy(file->data, data, size);
+    file->size = size;
+}
+
+size_t archive_get_file_count(const archive_t* archive) {
+    return archive ? archive->files.size : 0;
+}
+
+file_t* archive_get_file(const archive_t* archive, size_t index) {
+    if (!archive || index >= archive->files.size)
+        return NULL;
+    return &archive->files.data[index];
+}

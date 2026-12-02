@@ -39,6 +39,58 @@ At the moment the supported cores are:
 - [X] SaveStates
 - [X] LoadState on open ROM
 - [X] Loading from .zip
+- [X] MIDI player using the sound chip of the emulated systems
+
+## MIDI Player
+
+A MIDI file can be played with the sound chip of an emulated system:
+
+```bash
+obentou --midi song.mid --core GBC
+obentou --midi song.mid --core NES --midi-out song.nes   # also save the generated rom
+```
+
+The MIDI file is converted into a rom for the selected core: a small player,
+written for the system CPU, shows an "Obentou MIDI player" splash screen and
+writes a precomputed stream of values into the sound chip registers once per
+frame. Notes are assigned to the channels of the chip (melody and bass have
+priority), drums are played with the noise channel; where the chip can play
+PCM (NES DMC, Watara audio DMA) kick, snare and toms are synthesized samples. The rom saved with
+`--midi-out` runs on other emulators too; romsets (like the Pac-Man one) can be
+saved as a single `.zip` (`--midi-out song.zip`).
+
+| Core     | System                | Channels used                          |
+|----------|-----------------------|----------------------------------------|
+| `GBC`    | Game Boy              | 2 pulse, wave, noise                   |
+| `GBA`    | Game Boy Advance      | 2 pulse, wave, noise, 4 software mixed wavetable voices on DMA sound A/B |
+| `NES`    | NES / Famicom         | 2 pulse, triangle, noise, DMC drum samples |
+| `SEGA`   | Sega Master System    | SN76489: 3 tone, noise                 |
+| `COLECO` | ColecoVision          | SN76489: 3 tone, noise (bios required) |
+| `PCE`    | PC Engine             | 5 wavetable, noise                     |
+| `SPECCY` | ZX Spectrum           | AY: 3 tone, noise                      |
+| `GAMATE` | Gamate                | AY: 3 tone, noise (bios required)      |
+| `WATARA` | Watara Supervision    | 2 square (right/left), noise, audio DMA drum samples |
+| `PV1000` | Casio PV-1000         | 3 square (no volume, coarse pitch)     |
+| `PACMAN` | Pac-Man hardware      | Namco WSG: 3 wavetable voices          |
+
+MIDI files are parsed with [TinyMidiLoader](https://github.com/schellingb/TinySoundFont)
+(zlib license), the splash screen uses the public domain
+[font8x8](https://github.com/dhepper/font8x8).
+
+The players are written in assembly (`codegen/midi`) and their binaries are
+committed in `assets/midi`, so building Obentou needs only a C compiler. To
+rebuild them after changing a player:
+
+```bash
+make midi-players WLA_DIR=/path/to/wla-dx/binaries/ ARM_PREFIX=arm-none-eabi-
+```
+
+This needs [WLA-DX](https://github.com/vhelin/wla-dx) (`wla-gb`, `wla-6502`,
+`wla-65c02`, `wla-huc6280`, `wla-z80`, `wlalink`) and GNU binutils for ARM
+(`arm-none-eabi-as`, `ld`, `objcopy`). On Windows, WLA-DX has prebuilt Win32
+binaries and the ARM binutils are available in MSYS2
+(`mingw-w64-ucrt-x86_64-arm-none-eabi-binutils`); on Debian/Ubuntu install
+`binutils-arm-none-eabi` and build WLA-DX with CMake.
 
 ## Screenshots
 
