@@ -3,6 +3,7 @@
 #include "utils/argument.h"
 #include "utils/state.h"
 #include "utils/controls.h"
+#include "utils/lua_script.h"
 
 #include "core.h"
 
@@ -291,6 +292,14 @@ void menu_open_bios(core_ctx_t* ctx){
     menu_open(ctx, false);
 }
 
+// works everywhere: on Android and the web the dialog copies the file to a readable path
+static void menu_load_script(void* arg){
+    sound_pause(true);
+    char* path = tinyfd_openFileDialog("Select Lua Script", NULL, 0, NULL, NULL, 0);
+    if(path)
+        lua_script_load(path);
+}
+
 void menu_select_default_bios(const char* core_name){
     sound_pause(true);
     char* selected_default_bios = tinyfd_openFileDialog("Select Default Bios", NULL, 0, NULL, NULL, 0);
@@ -379,6 +388,11 @@ void menu_create(core_ctx_t* ctx){
         }
         checkRadioButton(slot_btns[state_get_active_slot()]);
     }
+
+    menuId lua_menu = addMenuTo(-1, "Lua", false);
+    addButtonTo(lua_menu, "Load Script", menu_load_script, NULL);
+    addButtonTo(lua_menu, "Run on_script1", (void*)lua_script_call, "on_script1");
+    addButtonTo(lua_menu, "Run on_script2", (void*)lua_script_call, "on_script2");
 
     menuId emu_menu = addMenuTo(-1, "Emu", false);
     #ifndef __ANDROID__

@@ -4,6 +4,7 @@
 !lib/
 !src/
 !codegen/
+!scripts/
 !ext/
 !assets/
 !*.dll

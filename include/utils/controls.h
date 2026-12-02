@@ -19,6 +19,8 @@
     XY(HOTKEY, LOADSTATE, "l", "none", 0.0f, 0.0f, 1.0f) \
     XY(HOTKEY, DEBUG_VIEW, "d", "none", 0.0f, 0.0f, 1.0f) \
     XY(HOTKEY, OPEN, "o", "none", 0.0f, 0.0f, 1.0f) \
+    XY(HOTKEY, SCRIPT1, "f6", "none", 0.0f, 0.0f, 1.0f) \
+    XY(HOTKEY, SCRIPT2, "f7", "none", 0.0f, 0.0f, 1.0f) \
     XY(HOTKEY, OPEN_BIOS, END, "b", "none", 0.0f, 0.0f, 1.0f) \
     \
     XY(HOTKEY_CMD, PAUSE, BEGIN, "left ctrl", "none", 0.0f, 0.0f, 1.0f) \
@@ -31,6 +33,8 @@
     XY(HOTKEY_CMD, LOADSTATE, "left ctrl", "none", 0.0f, 0.0f, 1.0f) \
     XY(HOTKEY_CMD, DEBUG_VIEW, "left ctrl", "none", 0.0f, 0.0f, 1.0f) \
     XY(HOTKEY_CMD, OPEN, "left ctrl", "none", 0.0f, 0.0f, 1.0f) \
+    XY(HOTKEY_CMD, SCRIPT1, "none", "none", 0.0f, 0.0f, 1.0f) \
+    XY(HOTKEY_CMD, SCRIPT2, "none", "none", 0.0f, 0.0f, 1.0f) \
     XY(HOTKEY_CMD, OPEN_BIOS, END, "left ctrl", "none", 0.0f, 0.0f, 1.0f) \
     \
     XY(GBC, A, BEGIN, "x", "b", 0.87f, 0.28f, 1.0f) \

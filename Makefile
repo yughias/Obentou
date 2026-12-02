@@ -1,9 +1,14 @@
-SRC := $(shell find src ext -name '*.c')
+# Lua bindings: SWIG wraps each core's headers in its own module (see src/lua/emu.i)
+LUA_CORES  := $(shell sed -n 's/^.ifdef CORE_//p' src/lua/emu.i | tr -d '\r')
+SWIG_SRC   := $(patsubst %, generated/swig/%_wrap.c, $(LUA_CORES))
+SWIG_FLAGS := -lua -includeall -ignoremissing -w201,314,451 -Isrc/lua/swig_stubs -Iinclude -Iext/include
+
+SRC := $(shell find src ext -name '*.c') $(SWIG_SRC)
 OBJ := $(patsubst %.c, obj/%.o, $(SRC))
 DEP := $(OBJ:.o=.d)
 
 CC := gcc
-CFLAGS_COMMON := -Iconverted_assets -Iinclude -Iext/include -O3
+CFLAGS_COMMON := -Iconverted_assets -Iinclude -Iext/include -Iext/include/lua -O3
 DEBUG_FLAGS := -pg -no-pie
 
 OBJ_LIB := $(filter-out obj/src/SDL_MAINLOOP.o, $(OBJ))
@@ -87,8 +92,12 @@ nes-mappers:
 	./nes-mappers.exe
 	rm nes-mappers.exe
 
-emcc: $(GENERATED_HEADERS)
-	emcc -Iconverted_assets -Iinclude -Iext/include $(SRC) -O3 -flto=full \
+generated/swig/%_wrap.c: src/lua/emu.i $(shell find include -name '*.h')
+	@mkdir -p $(dir $@)
+	swig $(SWIG_FLAGS) -module $* -DCORE_$* -o $@ $<
+
+emcc: $(GENERATED_HEADERS) $(SWIG_SRC)
+	emcc -Iconverted_assets -Iinclude -Iext/include -Iext/include/lua $(SRC) -O3 -flto=full \
 	-sUSE_SDL=3 \
 	-sINVOKE_RUN=0 \
 	-sASYNCIFY \
@@ -102,7 +111,7 @@ emcc: $(GENERATED_HEADERS)
 	cp logo.ico website/favicon.ico
 
 clean:
-	rm -rf obj obentou obentou.exe app.res config.ini ./test_*$(EXE_EXT) converted_assets
+	rm -rf obj obentou obentou.exe app.res config.ini ./test_*$(EXE_EXT) converted_assets generated
 
 loc:
 	find src -name \*.c | xargs wc -l

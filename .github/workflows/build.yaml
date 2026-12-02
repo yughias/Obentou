@@ -28,6 +28,7 @@ jobs:
             mingw-w64-x86_64-gcc
             mingw-w64-x86_64-binutils
             mingw-w64-x86_64-make
+            mingw-w64-x86_64-swig
             vim
 
       - name: Build with MinGW
@@ -76,7 +77,11 @@ jobs:
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev \
             libxss-dev libwayland-dev libxkbcommon-dev libdrm-dev libgbm-dev \
             libgl1-mesa-dev libegl1-mesa-dev libdbus-1-dev libibus-1.0-dev libudev-dev \
-            libxtst-dev
+            libxtst-dev python3-pip
+
+      # Lua bindings need SWIG >= 4.2; Ubuntu 20.04 ships 4.0, so take it from PyPI
+      - name: Install SWIG
+        run: pip3 install swig
 
       - name: Build & Install SDL3 (Static)
         run: |
@@ -121,6 +126,9 @@ jobs:
           cmake --build . --parallel $(sysctl -n hw.ncpu)
           sudo cmake --install .
 
+      - name: Install SWIG
+        run: brew install swig
+
       - name: Build Project
         run: make -j$(sysctl -n hw.ncpu)
 
@@ -150,6 +158,9 @@ jobs:
         with:
           version: latest
 
+      - name: Install SWIG
+        run: sudo apt-get update && sudo apt-get install -y swig
+
       - name: Build with Emscripten
         run: emmake make emcc
 
@@ -173,6 +184,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Install SWIG
+        run: sudo apt-get update && sudo apt-get install -y swig
 
       - name: Build Android Release APK (Unsigned)
         working-directory: android

@@ -7,6 +7,7 @@
 #include "utils/state.h"
 #include "utils/rewind.h"
 #include "utils/overlay.h"
+#include "utils/lua_script.h"
 #include "android.h"
 
 #include "core.h"
@@ -22,6 +23,7 @@ void obentou_exit(bool background){
         controls_free();
         core_ctx_close(&emu_ctx);
         controls_save_maps();
+        lua_script_close();
         rewind_clear();
         overlay_clear();
     }
@@ -36,19 +38,23 @@ void setup(){
     const char* bios_path;
     const char* force_core;
     int autorun = false;
-    argument_get(&rom_path, &bios_path, &force_core, &autorun);
+    const char* script_path;
+    argument_get(&rom_path, &bios_path, &force_core, &autorun, &script_path);
 
     core_ctx_init(&emu_ctx, rom_path, bios_path, force_core);
 
     core_restart(&emu_ctx);
+    lua_script_load(script_path);
 
     if(autorun){
         fclose(stdout);
         fclose(stderr);
         if(emu_ctx.core){
             sound_pause(true);
-            for(int i = 0; i < autorun; i++)
+            for(int i = 0; i < autorun; i++){
                 emu_ctx.core->run_frame(emu_ctx.emu);
+                lua_script_call("on_frame");
+            }
             menu_save_screenshot(&emu_ctx);
         }
         obentou_exit(true);
@@ -76,7 +82,7 @@ void loop(){
         state_load_slot(&emu_ctx);
     }
 
-    #if !defined(_EMSCRIPTEN__) && !defined(__ANDROID__)
+    #if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
     if(controls_double_click()){
         menu_fullscreen();
     }
@@ -98,6 +104,11 @@ void loop(){
         core_ctx_set_speed(&speed_args);
     }
 
+    if(hotkeys_released(CONTROL_HOTKEY_SCRIPT1))
+        lua_script_call("on_script1");
+    if(hotkeys_released(CONTROL_HOTKEY_SCRIPT2))
+        lua_script_call("on_script2");
+
     if(hotkeys_released(CONTROL_HOTKEY_RESET))
         core_restart(&emu_ctx);
 
@@ -118,5 +129,7 @@ void loop(){
             rewind_add_state(&state);
         }
         core_ctx_run_frame(&emu_ctx);
+        if(!core_is_paused(&emu_ctx))
+            lua_script_call("on_frame");
     }
 }
