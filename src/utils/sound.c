@@ -260,5 +260,8 @@ void sound_queue_samples(const void* samples, size_t size){
 }
 
 int sound_get_cycles_until_sample(){
-    return SDL_ceilf(push_rate_counter);
+    // never 0: while the sound is paused (e.g. --autorun) the counter is not
+    // updated and a 0 cycles event would be rescheduled forever
+    int cycles = SDL_ceilf(push_rate_counter);
+    return cycles > 0 ? cycles : 1;
 }
