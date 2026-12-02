@@ -2,62 +2,63 @@
 #include "utils/sound.h"
 #include <string.h>
 
-static int pacman_generate_sample(pacman_t* p)
+/* frequency register of each voice: voice 1 has 5 nibbles, voices 2-3
+   have 4 nibbles for bits 4-19 */
+static u32 pacman_voice_freq(const pacman_t* p, int v)
+{
+    u32 freq = 0;
+    if (v == 0) {
+        for (int i = 0; i < 5; i++)
+            freq |= (u32)(p->VOICE1_FREQ[i] & 0xF) << (i * 4);
+    } else {
+        const u8* regs = v == 1 ? p->VOICE2_FREQ_VOL : p->VOICE3_FREQ_VOL;
+        for (int i = 0; i < 4; i++)
+            freq |= (u32)(regs[i] & 0xF) << (i * 4 + 4);
+    }
+    return freq;
+}
+
+/* one WSG clock (3.072 MHz / 32 = 96 kHz): advances the 3 accumulators */
+static void pacman_wsg_tick(pacman_t* p)
+{
+    if (!p->SOUND_ENABLED)
+        return;
+
+    for (int v = 0; v < 3; v++)
+        p->voiceAccumulator[v] = (p->voiceAccumulator[v] + pacman_voice_freq(p, v)) & 0xFFFFF;
+}
+
+/* current output of the WSG */
+static int pacman_wsg_output(pacman_t* p)
 {
     if (!p->SOUND_ENABLED)
         return 0;
 
+    const u8 waveforms[3] = { p->SOUND_VOICE1[5], p->SOUND_VOICE2[4], p->SOUND_VOICE3[4] };
+    const u8 volumes[3]   = { p->VOICE1_VOLUME, p->VOICE2_FREQ_VOL[4], p->VOICE3_FREQ_VOL[4] };
+
     int out = 0;
-    u32 freq;
-    u8  waveform, idx, samp, vol;
-
-    /* Voice 1 — 5-nibble frequency, dedicated volume register */
-    freq = 0;
-    for (int i = 0; i < 5; i++)
-        freq |= (u32)(p->VOICE1_FREQ[i] & 0xF) << (i * 4);
-    p->voiceAccumulator[0] = (p->voiceAccumulator[0] + freq) & 0xFFFFF;
-    waveform = p->SOUND_VOICE1[5] & 0x7;
-    idx  = (u8)(p->voiceAccumulator[0] >> 15);
-    samp = p->audioROM[32 * waveform + idx] & 0xF;
-    vol  = p->VOICE1_VOLUME & 0xF;
-    out += sound_set_channel_sample(samp * vol, 0);
-
-    /* Voice 2 — 4-nibble frequency (shifted <<4), volume in VOICE2_FREQ_VOL[4] */
-    freq = 0;
-    for (int i = 0; i < 4; i++)
-        freq |= (u32)(p->VOICE2_FREQ_VOL[i] & 0xF) << (i * 4 + 4);
-    p->voiceAccumulator[1] = (p->voiceAccumulator[1] + freq) & 0xFFFFF;
-    waveform = p->SOUND_VOICE2[4] & 0x7;
-    idx  = (u8)(p->voiceAccumulator[1] >> 15);
-    samp = p->audioROM[32 * waveform + idx] & 0xF;
-    vol  = p->VOICE2_FREQ_VOL[4] & 0xF;
-    out += sound_set_channel_sample(samp * vol, 1);
-
-    /* Voice 3 */
-    freq = 0;
-    for (int i = 0; i < 4; i++)
-        freq |= (u32)(p->VOICE3_FREQ_VOL[i] & 0xF) << (i * 4 + 4);
-    p->voiceAccumulator[2] = (p->voiceAccumulator[2] + freq) & 0xFFFFF;
-    waveform = p->SOUND_VOICE3[4] & 0x7;
-    idx  = (u8)(p->voiceAccumulator[2] >> 15);
-    samp = p->audioROM[32 * waveform + idx] & 0xF;
-    vol  = p->VOICE3_FREQ_VOL[4] & 0xF;
-    out += sound_set_channel_sample(samp * vol, 2);
-
+    for (int v = 0; v < 3; v++) {
+        u8 idx  = (u8)(p->voiceAccumulator[v] >> 15);
+        u8 samp = p->audioROM[32 * (waveforms[v] & 0x7) + idx] & 0xF;
+        out += sound_set_channel_sample(samp * (volumes[v] & 0xF), v);
+    }
     return out;
 }
 
 static void pacman_get_sample(void* userdata, void* sample_data)
 {
     pacman_t* p = (pacman_t*)userdata;
-    i16 sample;
-
-    pacman_generate_sample(p); /* discard first WSG tick */
-    sample = (i16)(pacman_generate_sample(p) * PACMAN_AUDIO_GAIN);
+    i16 sample = (i16)(pacman_wsg_output(p) * PACMAN_AUDIO_GAIN);
     memcpy(sample_data, &sample, sizeof(sample));
 }
 
-void PACMAN_push_sample(pacman_t* p, int cycles)
+void PACMAN_push_sample(pacman_t* p, u64 old_cycles, u64 new_cycles)
 {
-    sound_push_sample(cycles, sizeof(i16), p, pacman_get_sample);
+    /* the WSG is clocked by the cpu clock / 32; PACMAN_CYCLES_PER_FRAME
+       is a multiple of 32, so the frame counter can be used directly */
+    for (u64 t = old_cycles / PACMAN_WSG_DIVIDER; t < new_cycles / PACMAN_WSG_DIVIDER; t++)
+        pacman_wsg_tick(p);
+
+    sound_push_sample((int)(new_cycles - old_cycles), sizeof(i16), p, pacman_get_sample);
 }
